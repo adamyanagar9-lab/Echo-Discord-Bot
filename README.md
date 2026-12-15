@@ -16,7 +16,7 @@ Echo is a cloud-hosted Discord companion with text chat, optional voice-channel 
 
 ## Important voice compatibility note
 
-discord-ext-voice-recv describes itself as experimental and not feature-complete. Discord's newer DAVE voice encryption can also affect third-party receive extensions. This project uses the documented receive API and deliberately does not patch Discord's encryption implementation. A green CI run proves imports and unit tests, not a live Discord voice session. Test voice reception in a private test server before relying on it.
+discord-ext-voice-recv is an alpha/experimental package and is not feature-complete. Discord's newer DAVE voice encryption can also affect third-party receive extensions. This project uses the documented receive API and deliberately does not patch Discord's encryption implementation. A green CI run proves imports and unit tests, not a live Discord voice session. Test voice reception in a private test server before relying on it.
 
 If the receive extension cannot connect or decode audio, text chat and speech playback remain available. Do not enable voice processing for a group until live reception has been tested.
 
@@ -32,7 +32,7 @@ If the receive extension cannot connect or decode audio, text chat and speech pl
 1. Create a Discord application and bot. Invite it only to servers where members know it is an AI bot.
 2. Enable Message Content Intent in the Discord Developer Portal.
 3. Copy .env.example to .env and set DISCORD_TOKEN and GEMINI_API_KEY.
-4. Install FFmpeg and dependencies with python -m pip install -r requirements.txt.
+4. Install FFmpeg and dependencies with python -m pip install --pre -r requirements.txt.
 5. Start Echo with python main.py.
 
 Never commit .env, bot tokens, or API keys. Set secrets in the hosting provider's secret manager. Mount persistent storage at /app/data so memories survive container replacement.
