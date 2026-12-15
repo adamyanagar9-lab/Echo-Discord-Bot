@@ -1,6 +1,8 @@
 """Explicit user-controlled memories. Temporary chat transcripts are never stored."""
+from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
+
 
 class MemoryStore:
     def __init__(self, database_path: str):
@@ -14,10 +16,18 @@ class MemoryStore:
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )""")
 
+    @contextmanager
     def _connect(self):
         db = sqlite3.connect(self.database_path, timeout=10)
         db.row_factory = sqlite3.Row
-        return db
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
 
     def remember(self, user_id: int, guild_id: int, content: str) -> int:
         value = content.strip()
