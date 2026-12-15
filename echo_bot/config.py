@@ -9,6 +9,7 @@ class Settings:
     gemini_model: str = "gemini-2.5-flash"
     command_prefix: str = "!"
     tts_voice: str = "en-US-GuyNeural"
+    tts_hindi_voice: str = "hi-IN-MadhurNeural"
     database_path: str = "data/echo.sqlite3"
     max_reply_chars: int = 1800
 
@@ -24,5 +25,6 @@ class Settings:
             gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip(),
             command_prefix=os.getenv("COMMAND_PREFIX", "!").strip() or "!",
             tts_voice=os.getenv("TTS_VOICE", "en-US-GuyNeural").strip() or "en-US-GuyNeural",
+            tts_hindi_voice=os.getenv("TTS_HINDI_VOICE", "hi-IN-MadhurNeural").strip() or "hi-IN-MadhurNeural",
             database_path=os.getenv("DATABASE_PATH", "data/echo.sqlite3").strip(),
         )

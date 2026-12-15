@@ -26,6 +26,12 @@ log = logging.getLogger("echo")
 SYSTEM_PROMPT = (
     "You are Echo, a chaotic but considerate Discord friend. Be witty, playful and natural, "
     "but never cruel, harassing, or dominating. Keep spoken replies short and easy to understand. "
+    "Understand and respond fluently in English, Hindi, and Hinglish (Hindi-English code-switching), "
+    "including Hindi written in Devanagari and Hinglish written in Latin letters. "
+    "Reply in the same language and conversational style the speaker used; for mixed speech, "
+    "a natural Hindi-English mix is welcome. For Hindi or Hinglish replies, write Hindi words "
+    "in Devanagari and keep English words in Latin letters so speech output pronounces both well. "
+    "Do not translate unnecessarily or treat Hinglish as malformed English. "
     "Do not claim to perform actions outside Discord."
 )
 
@@ -65,8 +71,13 @@ def create_bot(settings: Settings) -> commands.Bot:
             model=settings.gemini_model,
             contents=[
                 types.Part.from_bytes(data=wav_bytes, mime_type="audio/wav"),
-                "Transcribe the spoken words accurately. Return only the words spoken. "
-                "If speech is unclear, return an empty response.",
+                "Transcribe the speech accurately in English, Hindi, or Hinglish. The speaker may "
+                "switch between Hindi and English in the same sentence. Preserve the words and "
+                "code-switching; do not translate. Hindi may be written in Devanagari, while "
+                "Hinglish may be written in Latin letters (for example: 'Echo meri awaaj aa ri hai'). "
+                "Recognize the spoken wake word Echo even if speech recognition renders it as "
+                "'इको', 'एको', 'ईको', 'ऐको', or 'eko'. Return only the transcript. If speech is "
+                "unclear, return an empty response.",
             ],
         )
         return (getattr(result, "text", None) or "").strip()[:1200]
@@ -81,7 +92,9 @@ def create_bot(settings: Settings) -> commands.Bot:
         try:
             with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as temp:
                 path = temp.name
-            await edge_tts.Communicate(text[:settings.max_reply_chars], voice=settings.tts_voice).save(path)
+            has_hindi_script = any("\u0900" <= char <= "\u097f" for char in text)
+            selected_voice = settings.tts_hindi_voice if has_hindi_script else settings.tts_voice
+            await edge_tts.Communicate(text[:settings.max_reply_chars], voice=selected_voice).save(path)
             finished = asyncio.Event()
             def after(error):
                 if error:
@@ -191,15 +204,15 @@ def create_bot(settings: Settings) -> commands.Bot:
     async def help_command(ctx):
         await ctx.reply(
             "**Echo commands**\n"
-            " !ask <message> — chat with Echo\n"
-            " !join / !leave — join or leave voice\n"
-            " !voiceconsent / !voiceoptout — control your voice processing\n"
-            " !say <text> — speak text in voice\n"
-            " !stop — stop current speech\n"
-            " !remember <fact> — explicitly save a memory\n"
-            " !memories / !forget <id> / !forgetall — manage memories\n"
-            " !clear — clear temporary chat context\n"
-            " !status — show connection status",
+            " !ask <message> â€” chat with Echo\n"
+            " !join / !leave â€” join or leave voice\n"
+            " !voiceconsent / !voiceoptout â€” control your voice processing\n"
+            " !say <text> â€” speak text in voice\n"
+            " !stop â€” stop current speech\n"
+            " !remember <fact> â€” explicitly save a memory\n"
+            " !memories / !forget <id> / !forgetall â€” manage memories\n"
+            " !clear â€” clear temporary chat context\n"
+            " !status â€” show connection status",
             mention_author=False,
         )
 
