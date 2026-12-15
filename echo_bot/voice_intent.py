@@ -9,4 +9,4 @@ def extract_wake_prompt(text: str) -> str | None:
     match = _WAKE_PATTERN.search(text or "")
     if match is None:
         return None
-    return (text[:match.start()] + " " + text[match.end():]).strip(" \t\r\n,.:;!?-")
+    return (text[:match.start()] + " " + text[match.end():]).lstrip(" \t\r\n,.:;!?-").rstrip()
