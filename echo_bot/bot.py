@@ -23,6 +23,18 @@ except ImportError:
     voice_recv = None
 
 log = logging.getLogger("echo")
+
+# discord-ext-voice-recv currently decodes the outer Discord transport layer,
+# but Discord voice also uses DAVE end-to-end encryption. Install the receive
+# compatibility patch before any voice client is connected.
+try:
+    import voice_recv_dave
+    voice_recv_dave.install()
+except Exception:
+    voice_recv_dave = None
+    log.exception("DAVE voice receive compatibility could not be initialized")
+else:
+    log.info("DAVE voice receive compatibility initialized")
 SYSTEM_PROMPT = (
     "You are Echo, a chaotic but considerate Discord friend. Be witty, playful and natural, "
     "but never cruel, harassing, or dominating. Keep spoken replies short and easy to understand. "
@@ -165,7 +177,7 @@ def create_bot(settings: Settings) -> commands.Bot:
 
     def start_listener(guild):
         voice = guild.voice_client
-        if voice_recv is None or not voice or not voice.is_connected():
+        if voice_recv is None or voice_recv_dave is None or not voice or not voice.is_connected():
             return False
         if voice.is_listening():
             return True
