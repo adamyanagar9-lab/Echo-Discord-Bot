@@ -15,6 +15,7 @@ from google.genai import types
 from .audio import SpeakerAudioSink
 from .config import Settings
 from .memory import MemoryStore
+from .voice_intent import extract_wake_prompt
 
 try:
     from discord.ext import voice_recv
@@ -40,6 +41,8 @@ def create_bot(settings: Settings) -> commands.Bot:
     consented = defaultdict(set)
     locks = defaultdict(asyncio.Lock)
     last_voice_reply = {}
+    wake_until = {}
+    last_ambient_attempt = {}
 
     async def generate_text(prompt, history, memories=""):
         if ai is None:
@@ -116,8 +119,31 @@ def create_bot(settings: Settings) -> commands.Bot:
                 words = await transcribe(wav_bytes)
                 if len(words) < 2:
                     return
+
                 history = conversations[key]
-                answer = await generate_text(words, history, memory.context_for(user_id, guild_id))
+                direct_prompt = extract_wake_prompt(words)
+                if direct_prompt is not None:
+                    wake_until[key] = time.monotonic() + 35
+                    prompt = direct_prompt or "A friend just called your name. Say you're here and ask what they need."
+                elif time.monotonic() < wake_until.get(key, 0):
+                    wake_until[key] = time.monotonic() + 35
+                    prompt = words
+                else:
+                    ambient_now = time.monotonic()
+                    if ambient_now - last_ambient_attempt.get(key, 0) < 90:
+                        return
+                    last_ambient_attempt[key] = ambient_now
+                    prompt = (
+                        "This is an ambient conversation, not a message addressed to you. Usually return "
+                        "exactly [SILENCE]. Only make a brief, friendly, relevant joke or comment if there "
+                        "is an obvious natural opening and it will not interrupt, derail, or embarrass anyone. "
+                        "Never comment on sensitive, serious, private, or emotional statements. "
+                        "Return exactly [SILENCE] otherwise. The heard speech was: " + words
+                    )
+
+                answer = await generate_text(prompt, history, memory.context_for(user_id, guild_id))
+                if answer.strip().upper() in {"[SILENCE]", "SILENCE"}:
+                    return
                 history.extend([("user", words), ("model", answer)])
                 del history[:-24]
                 await speak(guild, answer)
