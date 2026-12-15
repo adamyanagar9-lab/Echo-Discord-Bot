@@ -17,8 +17,10 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m pip install -r requirements.txt
       - name: Compile Python files
         run: python -m compileall -q echo_bot main.py
+      - name: Verify bot package imports
+        run: python -c "from echo_bot.bot import create_bot; from echo_bot.config import Settings; print('Echo imports OK')"
       - name: Run tests
-        run: pytest -q
+        run: python -m pytest -q
